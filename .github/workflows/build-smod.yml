@@ -1,0 +1,35 @@
+name: Build Sunrise Mod (.smod)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  build-smod:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends pkg-config libssl-dev clang cmake
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin
+            ~/.cargo/registry
+            ~/.cargo/git
+            .sunrise
+          key: sunrise-smod-${{ runner.os }}-${{ hashFiles('Cargo.lock', 'sunrise-mod.toml') }}
+      - run: |
+          if ! command -v cargo-sunrise-mod >/dev/null 2>&1; then
+            cargo install --locked --git https://github.com/sunrise-org/sunrise cargo-sunrise-mod
+          fi
+      - run: cargo sunrise-mod check && cargo sunrise-mod build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sunrise-voicechat-smod
+          path: "**/*.smod"
+          if-no-files-found: error
